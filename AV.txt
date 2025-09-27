@@ -1,0 +1,105 @@
+import os
+import google.generativeai as genai
+
+# Load your Gemini API key
+api_key = os.getenv("GEMINI_API_KEY")
+if not api_key:
+    raise ValueError("❌ No API key found! Set GEMINI_API_KEY environment variable.")
+
+genai.configure(api_key=api_key)
+model = genai.GenerativeModel("gemini-1.5-flash")
+
+# Function to generate AI notes
+def get_notes():
+    topic = input("\n📌 Enter a topic for notes: ")
+    print("\n📝 Generating Notes...\n")
+    try:
+        prompt = f"Explain {topic} in simple notes for a 10th grade student."
+        response = model.generate_content(prompt)
+        if response and response.text:
+            print(response.text)
+        else:
+            print("⚠ No notes generated.")
+    except Exception as e:
+        print(f"❌ Error generating notes: {e}")
+
+# Function to generate flashcards dynamically
+def make_flashcards(topic):
+    prompt = f"Generate 5 simple flashcards (Q&A) for {topic}.\nFormat:\nQ: ...\nA: ..."
+    try:
+        response = model.generate_content(prompt)
+        flashcards = []
+        if response and response.text:
+            lines = response.text.split("\n")
+            question, answer = "", ""
+            for line in lines:
+                if line.startswith("Q:"):
+                    question = line[2:].strip()
+                elif line.startswith("A:") and question:
+                    answer = line[2:].strip()
+                    flashcards.append({"Q": question, "A": answer})
+                    question, answer = "", ""
+        return flashcards
+    except Exception as e:
+        print(f"❌ Error generating flashcards: {e}")
+        return []
+
+# Function for interactive flashcard quiz
+def flashcard_practice():
+    topic = input("\n📌 Enter a topic for flashcards: ")
+    flashcards = make_flashcards(topic)
+    if not flashcards:
+        print("⚠ No flashcards generated. Try a simpler topic.")
+        return
+    print("\n🎴 Flashcard Quiz Mode:\n")
+    score = 0
+    for i, card in enumerate(flashcards, 1):
+        print(f"Q{i}: {card['Q']}")
+        user_answer = input("Your answer: ").strip().lower()
+        correct_answer = card['A'].strip().lower()
+        if user_answer in correct_answer or correct_answer in user_answer:
+            print("✅ Correct!\n")
+            score += 1
+        else:
+            print(f"❌ Wrong! Correct answer: {card['A']}\n")
+    print(f"🎯 You got {score}/{len(flashcards)} correct!")
+    input("\nPress Enter to return to the main menu...")
+
+# Function for AI-powered doubt solving
+def ask_doubt():
+    doubt = input("\n❓ Enter your question/doubt: ")
+    print("\n💡 Finding answer...\n")
+    try:
+        prompt = f"Answer this question clearly for a 10th grade student: {doubt}"
+        response = model.generate_content(prompt)
+        if response and response.text:
+            print(response.text)
+        else:
+            print("⚠ Could not generate an answer. Try rephrasing your question.")
+    except Exception as e:
+        print(f"❌ Error: {e}")
+    input("\nPress Enter to return to the main menu...")
+
+# Main interactive menu
+def main():
+    while True:
+        print("\n📚 AI Study Helper")
+        print("1. Get Notes")
+        print("2. Practice Flashcards")
+        print("3. Ask a Doubt")
+        print("4. Exit")
+        choice = input("Choose an option (1/2/3/4): ")
+        if choice == "1":
+            get_notes()
+        elif choice == "2":
+            flashcard_practice()
+        elif choice == "3":
+            ask_doubt()
+        elif choice == "4":
+            print("👋 Goodbye! Happy Studying!")
+            break
+        else:
+            print("❌ Invalid choice, try again.")
+ 
+if _name_ == "_main_":
+    main()
